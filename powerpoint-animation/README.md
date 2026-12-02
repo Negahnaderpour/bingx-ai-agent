@@ -1,33 +1,38 @@
-# انیمیشن معرفی BingX AI Agent برای PowerPoint
+# انیمیشن‌های PowerPoint
 
-فایل‌های آماده برای اسلاید معرفی:
+## ۱) Kundensegmentierung & KI (موضوع کلاس)
 
-| فایل | فرمت | پیشنهاد استفاده |
-|------|------|------------------|
-| `BingX_AI_Agent_Intro.mp4` | ویدیو 1920×1080، ۵ ثانیه | بهترین کیفیت در PowerPoint |
-| `BingX_AI_Agent_Intro.gif` | GIF متحرک | درج سریع به‌عنوان تصویر |
-| `preview.png` | فریم پایانی | تصویر ثابت / تامبنیل |
+موضوع **Arbeitsauftrag**: تحلیل ساختار مشتری، سگمنت‌بندی، ABC-Analyse و نقش KI.
 
-## نحوه قرار دادن در PowerPoint
+| فایل | توضیح |
+|------|--------|
+| `Kundensegmentierung_KI_Intro.mp4` | ویدیو 1920×1080، ۸ ثانیه — بهترین گزینه برای PPT |
+| `Kundensegmentierung_KI_Intro.gif` | نسخه GIF |
+| `Kundensegmentierung_KI_preview.png` | فریم پایانی |
 
-### ویدیو (پیشنهادی)
-1. اسلاید جدید بسازید (ترجیحاً Widescreen 16:9).
-2. **Insert → Video → This Device** و فایل `BingX_AI_Agent_Intro.mp4` را انتخاب کنید.
-3. ویدیو را Full Slide کنید (کشیدن تا لبه‌ها).
-4. در تب **Playback**:
-   - Start: **Automatically**
-   - ✅ Loop until Stopped (اگر می‌خواهید لوپ شود)
-   - ✅ Play Full Screen (اختیاری)
+### محتوا (آلمانی)
+1. **Kundenstruktur** — مشتریان + معیارها (Alter, Motive, Verhalten, Wert)
+2. **Kundensegmente** — Premium / Standard / Gelegenheit
+3. **ABC-Analyse** — ارزش مشتریان
+4. **KI** — تقسیم خودکار سگمنت‌ها و ارتباط متمایز با هر سگمنت
 
-### GIF
-1. **Insert → Pictures → This Device**
-2. فایل `BingX_AI_Agent_Intro.gif` را انتخاب کنید.
-3. در Slideshow به‌صورت خودکار پخش می‌شود.
+### درج در PowerPoint
+1. Insert → Video → This Device → `Kundensegmentierung_KI_Intro.mp4`
+2. Full Slide
+3. Playback → Start: **Automatically**
 
-## بازتولید انیمیشن
+```bash
+python3 powerpoint-animation/create_segmentation_animation.py
+```
+
+---
+
+## ۲) BingX AI Agent Intro (قبلی)
+
+| فایل | توضیح |
+|------|--------|
+| `BingX_AI_Agent_Intro.mp4` / `.gif` | معرفی برند BingX |
 
 ```bash
 python3 powerpoint-animation/create_animation.py
 ```
-
-نیازمندی‌ها: `Pillow`, `numpy`, `ffmpeg`
