@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ N_FRAMES = int(FPS * DURATION)
 
 OUT_DIR = Path(__file__).resolve().parent
 FRAMES_DIR = Path("/tmp/seg-anim-frames")
+# Optional Cursor agent output dir — skip if missing/unwritable
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -407,10 +409,25 @@ def render_frame(i: int) -> Image.Image:
     return img.convert("RGB")
 
 
+def _maybe_copy_artifacts(*pairs: tuple[Path, str]) -> None:
+    """Best-effort copy into ARTIFACTS; never required for a successful run."""
+    try:
+        ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    for src, name in pairs:
+        try:
+            shutil.copy2(src, ARTIFACTS / name)
+        except OSError:
+            return
+
+
 def main():
+    # Wipe stale frames so a shorter re-run cannot pick up leftover PNGs
+    if FRAMES_DIR.exists():
+        shutil.rmtree(FRAMES_DIR)
     FRAMES_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    ARTIFACTS.mkdir(parents=True, exist_ok=True)
 
     print(f"Rendering {N_FRAMES} frames @ {W}x{H} {FPS}fps ...")
     paths = []
@@ -424,6 +441,7 @@ def main():
 
     mp4 = OUT_DIR / "Kundensegmentierung_KI_Intro.mp4"
     gif = OUT_DIR / "Kundensegmentierung_KI_Intro.gif"
+    preview = OUT_DIR / "Kundensegmentierung_KI_preview.png"
 
     os.system(
         f'ffmpeg -y -framerate {FPS} -i "{FRAMES_DIR}/frame_%04d.png" '
@@ -444,20 +462,16 @@ def main():
         optimize=True,
     )
 
-    preview = Image.open(paths[-1])
-    preview.save(OUT_DIR / "Kundensegmentierung_KI_preview.png")
-
-    for src, name in [
+    Image.open(paths[-1]).save(preview)
+    artifact_pairs = [
         (mp4, "Kundensegmentierung_KI_Intro.mp4"),
         (gif, "Kundensegmentierung_KI_Intro.gif"),
-        (OUT_DIR / "Kundensegmentierung_KI_preview.png", "Kundensegmentierung_KI_preview.png"),
-    ]:
-        os.system(f'cp "{src}" "{ARTIFACTS / name}"')
-
-    # mid frames for QA
+        (preview, "Kundensegmentierung_KI_preview.png"),
+    ]
     for idx, tag in [(60, "early"), (120, "mid"), (180, "late")]:
         if idx < len(paths):
-            os.system(f'cp "{paths[idx]}" "{ARTIFACTS / f"Kundensegmentierung_KI_{tag}.png"}"')
+            artifact_pairs.append((paths[idx], f"Kundensegmentierung_KI_{tag}.png"))
+    _maybe_copy_artifacts(*artifact_pairs)
 
     print("Done:")
     print(f"  MP4 {mp4} ({mp4.stat().st_size/1e6:.2f} MB)")

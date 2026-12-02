@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import os
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ N_FRAMES = int(FPS * DURATION)
 
 OUT_DIR = Path(__file__).resolve().parent
 FRAMES_DIR = Path("/tmp/ppt-anim-frames")
+# Optional Cursor agent output dir — skip if missing/unwritable
 ARTIFACTS = Path("/opt/cursor/artifacts")
 
 FONT_EN = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -274,10 +276,25 @@ def render_frame(i: int) -> Image.Image:
     return img.convert("RGB")
 
 
+def _maybe_copy_artifacts(*pairs: tuple[Path, str]) -> None:
+    """Best-effort copy into ARTIFACTS; never required for a successful run."""
+    try:
+        ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return
+    for src, name in pairs:
+        try:
+            shutil.copy2(src, ARTIFACTS / name)
+        except OSError:
+            return
+
+
 def main():
+    # Wipe stale frames so a shorter re-run cannot pick up leftover PNGs
+    if FRAMES_DIR.exists():
+        shutil.rmtree(FRAMES_DIR)
     FRAMES_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    ARTIFACTS.mkdir(parents=True, exist_ok=True)
 
     print(f"Rendering {N_FRAMES} frames at {W}x{H} @ {FPS}fps ...")
     frame_paths = []
@@ -291,10 +308,9 @@ def main():
 
     mp4_path = OUT_DIR / "BingX_AI_Agent_Intro.mp4"
     gif_path = OUT_DIR / "BingX_AI_Agent_Intro.gif"
-    mp4_art = ARTIFACTS / "BingX_AI_Agent_Intro.mp4"
-    gif_art = ARTIFACTS / "BingX_AI_Agent_Intro.gif"
+    preview_path = OUT_DIR / "preview.png"
 
-    # MP4 via ffmpeg
+    # MP4 via ffmpeg (only frames written this run exist under FRAMES_DIR)
     os.system(
         f'ffmpeg -y -framerate {FPS} -i "{FRAMES_DIR}/frame_%04d.png" '
         f'-c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart '
@@ -315,14 +331,13 @@ def main():
         optimize=True,
     )
 
-    # Copy to artifacts for easy download
-    os.system(f'cp "{mp4_path}" "{mp4_art}"')
-    os.system(f'cp "{gif_path}" "{gif_art}"')
-
-    # Also save a still preview (last frame)
     preview = Image.open(frame_paths[-1])
-    preview.save(OUT_DIR / "preview.png")
-    preview.save(ARTIFACTS / "BingX_AI_Agent_Intro_preview.png")
+    preview.save(preview_path)
+    _maybe_copy_artifacts(
+        (mp4_path, "BingX_AI_Agent_Intro.mp4"),
+        (gif_path, "BingX_AI_Agent_Intro.gif"),
+        (preview_path, "BingX_AI_Agent_Intro_preview.png"),
+    )
 
     print("Done:")
     print(f"  MP4: {mp4_path} ({mp4_path.stat().st_size / 1e6:.2f} MB)")
